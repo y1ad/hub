@@ -21,6 +21,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/dsp"
           javac -d "$RUNNER_TEMP/dsp" voicemod/src/main/java/com/y1ad/voicemod/VoiceEffect.java voicemod/test/VoiceEffectCheck.java
           java -cp "$RUNNER_TEMP/dsp" VoiceEffectCheck
+          g++ -std=c++17 voicemod/test/voice_effect_check.cpp -o "$RUNNER_TEMP/dsp/native"
+          "$RUNNER_TEMP/dsp/native"
       - name: Fetch CloudCord module from the pinned official release
         run: |
           set -euo pipefail
@@ -40,6 +42,9 @@ jobs:
           set -euo pipefail
           chmod +x gradlew
           ./gradlew :voicemod:assembleDebug --stacktrace
+          unzip -l voicemod/build/outputs/apk/debug/voicemod-debug.apk | tee "$RUNNER_TEMP/voicemod.txt"
+          grep -q 'lib/arm64-v8a/libvoicehook.so' "$RUNNER_TEMP/voicemod.txt"
+          grep -q 'lib/arm64-v8a/libshadowhook.so' "$RUNNER_TEMP/voicemod.txt"
           cp voicemod/build/outputs/apk/debug/voicemod-debug.apk app/src/main/assets/voicemod.apk
           ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4

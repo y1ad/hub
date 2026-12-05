@@ -36,3 +36,6 @@ CI now launches patched Discord instead of treating installation as startup proo
 Adds the `voicemod` Xposed module (local PCM effects on `AudioRecord`) and embeds
 it next to the CloudCord module during patching. Hold volume-down inside the
 patched client to choose an effect. Experimental and untested on real devices.
+
+Voice module 0.2: native AAudio capture hooks and OpenSL recorder counting using
+ShadowHook 1.0.10 (https://github.com/bytedance/android-inline-hook, MIT).

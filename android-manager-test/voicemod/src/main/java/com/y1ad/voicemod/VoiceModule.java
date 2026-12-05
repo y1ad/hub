@@ -33,6 +33,7 @@ public final class VoiceModule implements IXposedHookLoadPackage {
 
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam param) {
+        NativeHooks.start();
         try {
             XposedBridge.hookAllMethods(AudioRecord.class, "read", new XC_MethodHook() {
                 @Override protected void beforeHookedMethod(MethodHookParam p) {
@@ -89,21 +90,32 @@ public final class VoiceModule implements IXposedHookLoadPackage {
         int saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("mode", VoiceEffect.OFF);
         selected = saved >= 0 && saved < VoiceEffect.NAMES.length ? saved : VoiceEffect.OFF;
         loaded = true;
+        NativeHooks.select(selected);
     }
 
     private static void showMenu(final Activity activity) {
         load(activity);
-        String title = "Voz (AudioRecord: " + processed.get()
-                + ", MediaRecorder: " + mediaRecorderStarts.get() + ")";
         new AlertDialog.Builder(activity)
-                .setTitle(title)
+                .setTitle("Modulador de voz")
                 .setSingleChoiceItems(VoiceEffect.NAMES, selected, (dialog, which) -> {
                     selected = which;
+                    NativeHooks.select(which);
                     activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                             .edit().putInt("mode", which).apply();
                     dialog.dismiss();
                 })
                 .setNegativeButton("Cerrar", null)
+                .setNeutralButton("Diagnóstico", (dialog, which) -> showDiagnostics(activity))
+                .show();
+    }
+
+    private static void showDiagnostics(Activity activity) {
+        new AlertDialog.Builder(activity)
+                .setTitle("Diagnóstico 0.2")
+                .setMessage("AudioRecord: " + processed.get()
+                        + "\nMediaRecorder: " + mediaRecorderStarts.get()
+                        + "\n" + NativeHooks.report())
+                .setPositiveButton("Cerrar", null)
                 .show();
     }
 
