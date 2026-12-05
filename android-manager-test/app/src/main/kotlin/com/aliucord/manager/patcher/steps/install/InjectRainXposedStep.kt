@@ -1,5 +1,6 @@
 package com.aliucord.manager.patcher.steps.install
 
+import android.content.Context
 import com.aliucord.manager.patcher.StepRunner
 import com.aliucord.manager.patcher.steps.StepGroup
 import com.aliucord.manager.patcher.steps.base.Step
@@ -9,6 +10,8 @@ import com.aliucord.manager.patcher.util.Signer
 import dev.raincord.manager.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 import org.lsposed.lspatch.share.LSPConfig
 import org.lsposed.patch.LSPatch
 import org.lsposed.patch.ApkPatcher
@@ -21,7 +24,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
-class InjectRainXposedStep : Step() {
+class InjectRainXposedStep : Step(), KoinComponent {
+    private val context: Context by inject()
     override val group: StepGroup = StepGroup.Install
     override val localizedName: Int = R.string.patch_step_inject_rain
 
@@ -82,8 +86,7 @@ class InjectRainXposedStep : Step() {
                 "-l",
                 "0",
                 "-v",
-                "-m",
-                *embeddedModules.toTypedArray(),
+                *embeddedModules.flatMap { listOf("-m", it) }.toTypedArray(),
                 "-k",
                 Signer.getKeystoreFile().absolutePath,
                 "password",
@@ -107,11 +110,17 @@ class InjectRainXposedStep : Step() {
         val tempDir = Files.createTempDirectory(base.parentFile!!.toPath(), "lspatched-").toFile()
 
         try {
+            val voiceMod = File(tempDir, "voicemod.apk")
+            context.assets.open("voicemod.apk").use { input ->
+                voiceMod.outputStream().use { input.copyTo(it) }
+            }
+            container.log("Adding voice changer module")
+
             patch(
                 container,
                 outputDir = tempDir,
                 apkPaths = listOf(base.absolutePath),
-                embeddedModules = listOf(xposed.absolutePath)
+                embeddedModules = listOf(xposed.absolutePath, voiceMod.absolutePath)
             )
 
             val baseName = base.nameWithoutExtension

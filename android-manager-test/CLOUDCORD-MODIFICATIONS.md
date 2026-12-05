@@ -30,3 +30,9 @@ applicable to that engine. The pinned release is assembled with matching Java
 and native assets, verified before testing. The CloudCord module discovers
 renamed React Native script delegates and isolates optional native hook failures.
 CI now launches patched Discord instead of treating installation as startup proof.
+
+## Voice changer (y1ad fork, December 4, 2026)
+
+Adds the `voicemod` Xposed module (local PCM effects on `AudioRecord`) and embeds
+it next to the CloudCord module during patching. Hold volume-down inside the
+patched client to choose an effect. Experimental and untested on real devices.

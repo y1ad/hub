@@ -14,6 +14,11 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven {
+            name = "xposed"
+            url = uri("https://api.xposed.info/")
+            content { includeGroup("de.robv.android.xposed") }
+        }
+        maven {
             name = "aliucord"
             url = uri("https://maven.aliucord.com/snapshots")
         }
@@ -22,3 +27,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "RainManager"
 include(":app")
+include(":voicemod")

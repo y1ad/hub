@@ -1,0 +1,52 @@
+name: Voice Mod APK
+on:
+  push:
+    branches: [voice-mod]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check voice effects
+        working-directory: android-manager-test
+        run: |
+          mkdir -p "$RUNNER_TEMP/dsp"
+          javac -d "$RUNNER_TEMP/dsp" voicemod/src/main/java/com/y1ad/voicemod/VoiceEffect.java voicemod/test/VoiceEffectCheck.java
+          java -cp "$RUNNER_TEMP/dsp" VoiceEffectCheck
+      - name: Fetch CloudCord module from the pinned official release
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/cloudcord.apk"
+          curl -fL --retry 3 -o "$apk" https://github.com/cloudcord-mod/hub/releases/download/new_beta_android/CloudCordManager-1.0.13-c4287a5.apk
+          echo "af74e7e5fab922c0ec6a0e7f91283e0a5d49c8ee6ef92b8ab495a83106025e27  $apk" | sha256sum --check
+          mkdir -p android-manager-test/app/src/main/assets
+          unzip -p "$apk" assets/cloudcord-module.apk > android-manager-test/app/src/main/assets/cloudcord-module.apk
+          test -s android-manager-test/app/src/main/assets/cloudcord-module.apk
+      - name: Prepare branding and LSPatch
+        run: |
+          node android-manager-test/prepare-cloudcord.cjs
+          python3 android-manager-test/prepare-lspatch.py
+      - name: Build voice module and Manager
+        working-directory: android-manager-test
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :voicemod:assembleDebug --stacktrace
+          cp voicemod/build/outputs/apk/debug/voicemod-debug.apk app/src/main/assets/voicemod.apk
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CloudCordManager-voice
+          if-no-files-found: error
+          path: |
+            android-manager-test/app/build/outputs/apk/debug/*.apk
+            android-manager-test/LICENSE
+            android-manager-test/CLOUDCORD-MODIFICATIONS.md
